@@ -1,0 +1,12 @@
+node_modules/
+.tools/
+.railway/
+data/
+*.log
+.env
+.env.*
+*.sqlite*
+*.db
+*.db-*
+*.pem
+*.key

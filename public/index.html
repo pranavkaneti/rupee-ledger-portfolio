@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172034">
+  <title>Rupee Ledger | Personal Expense Tracker</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/vendor/chart.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main id="auth-screen" class="auth-screen" hidden>
+    <section class="auth-illustration">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">₹</span><strong>Rupee Ledger</strong></div>
+      <div class="auth-intro">
+        <h1>Know where your money goes.</h1>
+        <p>Track income and spending, set a monthly budget, and see what you have left.</p>
+        <div class="sample-chart" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </section>
+    <section class="auth-content">
+      <div class="auth-box">
+        <h2 id="auth-title">Sign in</h2>
+        <p id="auth-description">Open your personal expense tracker.</p>
+        <form id="auth-form">
+          <label id="register-name" hidden>Name<input name="name" autocomplete="name" maxlength="60" placeholder="Your name"></label>
+          <label>Email<input type="email" name="email" autocomplete="username" required maxlength="254" placeholder="you@example.com"></label>
+          <label>Password<input type="password" name="password" autocomplete="current-password" required maxlength="128"></label>
+          <p class="field-hint" id="password-hint" hidden>Use at least 12 characters.</p>
+          <p class="error" id="auth-error" role="alert" hidden></p>
+          <button class="button primary" id="auth-submit" type="submit">Sign in</button>
+        </form>
+        <div class="auth-switch">
+          <span id="auth-switch-label">New to Rupee Ledger?</span>
+          <button type="button" id="auth-switch" class="text-button">Create an account</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">₹</span><strong>Rupee Ledger</strong></div>
+      <nav aria-label="Workspace">
+        <a href="#overview" aria-current="location"><span aria-hidden="true">◫</span>Overview</a>
+        <a href="#history"><span aria-hidden="true">≡</span>Transactions</a>
+        <a href="#budget-section"><span aria-hidden="true">◉</span>Budget</a>
+      </nav>
+      <div class="profile">
+        <span class="avatar" id="avatar" aria-hidden="true"></span>
+        <div><strong id="profile-name"></strong><button type="button" class="text-button" id="logout">Sign out</button></div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="page-header" id="overview">
+        <div><p id="period-label" class="eyebrow"></p><h1>Expense overview</h1></div>
+        <div class="page-actions">
+          <label class="month-control"><span class="sr-only">Reporting month</span><input id="report-month" type="month" min="1000-01" max="9999-12" required></label>
+          <button type="button" class="button primary" id="new-transaction"><span aria-hidden="true">＋</span> Add transaction</button>
+        </div>
+      </header>
+
+      <p class="error page-error" id="page-error" role="alert" hidden></p>
+
+      <section class="stats" aria-label="Monthly totals">
+        <article class="card stat balance"><div class="stat-label"><span aria-hidden="true">₹</span><h2>Net balance</h2></div><strong id="total-balance">₹0.00</strong><p>Income minus expenses</p></article>
+        <article class="card stat"><div class="stat-label"><span class="income-icon" aria-hidden="true">↗</span><h2>Income</h2></div><strong id="total-income">₹0.00</strong><p id="income-detail">0 transactions</p></article>
+        <article class="card stat"><div class="stat-label"><span class="expense-icon" aria-hidden="true">↘</span><h2>Expenses</h2></div><strong id="total-expense">₹0.00</strong><p id="expense-detail">0 transactions</p></article>
+      </section>
+
+      <section class="card budget" id="budget-section" aria-labelledby="budget-heading">
+        <div class="section-heading"><div><h2 id="budget-heading">Monthly budget</h2><p id="budget-description"></p></div><button type="button" class="button secondary" id="edit-budget">Set budget</button></div>
+        <div id="budget-meter" hidden>
+          <progress id="budget-progress" max="100" value="0" aria-label="Monthly expense budget used"></progress>
+          <div class="budget-labels"><span id="budget-used"></span><strong id="budget-remaining"></strong></div>
+        </div>
+      </section>
+
+      <section class="charts" aria-label="Monthly charts">
+        <article class="card chart-card">
+          <div class="section-heading"><div><h2>Spending breakdown</h2><p>Expenses by category</p></div></div>
+          <p class="chart-empty" id="spending-empty">Add an expense to see where your money goes.</p>
+          <div class="donut-layout" id="spending-chart" hidden>
+            <div class="chart-frame doughnut"><canvas id="spending-canvas" role="img" aria-label="Expenses by category. Amounts are listed next to the chart."></canvas></div>
+            <ol id="spending-legend" class="chart-legend"></ol>
+          </div>
+        </article>
+        <article class="card chart-card">
+          <div class="section-heading"><div><h2>Cash flow</h2><p>Income and expenses this month</p></div></div>
+          <p class="chart-empty" id="flow-empty">Add a transaction to compare income and expenses.</p>
+          <div class="chart-frame bars" id="flow-chart" hidden><canvas id="flow-canvas" role="img" aria-label="Monthly income compared with expenses. Amounts are in the monthly totals above."></canvas></div>
+        </article>
+      </section>
+
+      <section class="card history" id="history" aria-labelledby="history-heading">
+        <div class="section-heading">
+          <div><h2 id="history-heading">Transactions</h2><p id="result-count" aria-live="polite"></p></div>
+          <div class="history-tools">
+            <label><span class="sr-only">Search transactions</span><input type="search" id="search" placeholder="Search transactions"></label>
+            <label><span class="sr-only">Filter by type</span><select id="filter"><option value="all">All types</option><option value="income">Income</option><option value="expense">Expenses</option></select></label>
+          </div>
+        </div>
+        <div class="table-wrap" id="table-wrap" role="region" aria-label="Transaction history table" tabindex="0" hidden>
+          <table>
+            <thead><tr><th scope="col">Description</th><th scope="col">Category</th><th scope="col">Date</th><th scope="col">Amount</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody id="transaction-rows"></tbody>
+          </table>
+        </div>
+        <p class="chart-empty history-empty" id="history-empty"></p>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="transaction-dialog" aria-labelledby="transaction-title">
+    <form id="transaction-form">
+      <div class="section-heading"><h2 id="transaction-title">Add transaction</h2><button class="close" type="button" data-close aria-label="Close transaction form">×</button></div>
+      <label>Description<input name="title" maxlength="100" required placeholder="e.g. Lunch or freelance payment" autofocus></label>
+      <div class="field-pair">
+        <label>Type<select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+        <label>Category<select name="category" required></select></label>
+      </div>
+      <div class="field-pair">
+        <label>Amount (₹)<input name="amount" inputmode="decimal" required placeholder="0.00" maxlength="10"></label>
+        <label>Date<input name="date" type="date" min="1000-01-01" max="9999-12-31" required></label>
+      </div>
+      <p class="error" role="alert" hidden></p>
+      <div class="form-actions"><button class="button secondary" type="button" data-close>Cancel</button><button class="button primary" type="submit">Save transaction</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="budget-dialog" aria-labelledby="budget-title">
+    <form id="budget-form">
+      <div class="section-heading"><h2 id="budget-title">Monthly budget</h2><button class="close" type="button" data-close aria-label="Close budget form">×</button></div>
+      <p class="field-hint" id="budget-month"></p>
+      <label>Spending limit (₹)<input name="amount" inputmode="decimal" required placeholder="0.00" maxlength="10" autofocus></label>
+      <p class="error" role="alert" hidden></p>
+      <div class="form-actions"><button class="text-button remove" id="remove-budget" type="button" hidden>Remove budget</button><button class="button secondary" type="button" data-close>Cancel</button><button class="button primary" type="submit">Save budget</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-heading">
+    <form id="delete-form">
+      <div class="section-heading"><h2 id="delete-heading">Delete transaction?</h2></div>
+      <p id="delete-description"></p>
+      <p class="error" role="alert" hidden></p>
+      <div class="form-actions"><button class="button secondary" type="button" data-close autofocus>Cancel</button><button class="button danger" type="submit">Delete</button></div>
+    </form>
+  </dialog>
+
+  <p id="startup" class="startup" role="status">Opening Rupee Ledger…</p>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <template id="transaction-template">
+    <tr><th scope="row" class="row-title"></th><td><span class="row-category"></span></td><td class="row-date"></td><td class="row-amount"></td>
+      <td><div class="row-actions"><button type="button" class="text-button edit">Edit</button><button type="button" class="text-button remove">Delete</button></div></td></tr>
+  </template>
+</body>
+</html>
